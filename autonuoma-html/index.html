@@ -1,0 +1,657 @@
+
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoNuoma</title>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f3f6fb;
+      color: #1f2937;
+    }
+
+    header {
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-size: 30px;
+      font-weight: 800;
+    }
+
+    .logo span {
+      color: #2563eb;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #1d4ed8, #38bdf8);
+      color: white;
+      padding: 60px 20px 40px;
+    }
+
+    .hero-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 30px;
+      align-items: center;
+    }
+
+    .hero h1 {
+      margin: 0 0 16px;
+      font-size: 46px;
+      line-height: 1.1;
+    }
+
+    .hero p {
+      margin: 0;
+      color: #eaf4ff;
+      font-size: 18px;
+      max-width: 620px;
+    }
+
+    .search-box,
+    .card,
+    .selection-box,
+    .empty,
+    .error-box {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, .06);
+    }
+
+    .search-box {
+      padding: 24px;
+    }
+
+    .search-box h2 {
+      margin: 0 0 18px;
+      font-size: 24px;
+      color: #111827;
+    }
+
+    .search-grid,
+    .selection-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #111827;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid #d1d5db;
+      font-size: 15px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .15);
+    }
+
+    .filter-row {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .filter-row input {
+      width: auto;
+      margin: 0;
+    }
+
+    .btn {
+      border: none;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s;
+      width: 100%;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-green {
+      background: #16a34a;
+      color: white;
+    }
+
+    .btn-green:hover {
+      background: #15803d;
+    }
+
+    .section {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .section h3 {
+      margin: 0 0 8px;
+      font-size: 34px;
+    }
+
+    .sub {
+      margin: 0;
+      color: #6b7280;
+    }
+
+    .count {
+      color: #6b7280;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .cars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .card {
+      overflow: hidden;
+      transition: .2s;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 35px rgba(15, 23, 42, .12);
+    }
+
+    .card img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      display: block;
+      background: #e5e7eb;
+    }
+
+    .card-content {
+      padding: 18px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: start;
+      margin-bottom: 8px;
+    }
+
+    .card h4 {
+      margin: 0;
+      font-size: 28px;
+    }
+
+    .price {
+      font-size: 18px;
+      color: #4b5563;
+      margin-bottom: 16px;
+    }
+
+    .price strong {
+      font-size: 30px;
+      color: #111827;
+    }
+
+    .actions {
+      display: grid;
+      gap: 10px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-free {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .badge-busy {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .selection-box {
+      padding: 24px;
+    }
+
+    .result-ok,
+    .result-bad,
+    .info-box,
+    .error-box {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 18px;
+      font-weight: 700;
+    }
+
+    .result-ok {
+      background: #ecfdf5;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+
+    .result-bad {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+
+    .info-box {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+
+    .error-box {
+      background: #fff7ed;
+      color: #9a3412;
+      border: 1px solid #fdba74;
+    }
+
+    .empty {
+      padding: 40px;
+      text-align: center;
+      color: #6b7280;
+    }
+
+    footer {
+      background: #111827;
+      color: #cbd5e1;
+      padding: 28px 20px;
+      margin-top: 30px;
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 980px) {
+      .hero-inner,
+      .cars {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .hero-inner {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .search-grid,
+      .selection-grid,
+      .cars {
+        grid-template-columns: 1fr;
+      }
+
+      .hero h1 {
+        font-size: 34px;
+      }
+
+      .section-head {
+        flex-direction: column;
+        align-items: start;
+      }
+
+      .card img {
+        height: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="logo">Auto<span>Nuoma</span></div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <h1>Automobilių nuoma paprastai ir greitai</h1>
+        <p>
+          Pasirink datas, peržiūrėk kainas ir rask laisvą automobilį.
+          Klientui rodome tik realiai laisvus variantus.
+        </p>
+      </div>
+
+      <div class="search-box">
+        <h2>Greita paieška</h2>
+
+        <div class="search-grid">
+          <div>
+            <label for="from">Nuo</label>
+            <input type="date" id="from" />
+          </div>
+
+          <div>
+            <label for="to">Iki</label>
+            <input type="date" id="to" />
+          </div>
+
+          <div>
+            <label for="minPrice">Kaina nuo (€)</label>
+            <input type="number" id="minPrice" placeholder="Pvz. 20" />
+          </div>
+
+          <div>
+            <label for="maxPrice">Kaina iki (€)</label>
+            <input type="number" id="maxPrice" placeholder="Pvz. 60" />
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <input type="checkbox" id="onlyAvailable" />
+          <label for="onlyAvailable" style="margin:0;">Rodyti tik laisvus</label>
+        </div>
+
+        <button class="btn btn-green" style="margin-top:16px;" onclick="applyFilters()">
+          Ieškoti
+        </button>
+
+        <div id="loadError"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="carsSection">
+    <div class="section-head">
+      <div>
+        <h3>Automobiliai</h3>
+        <p class="sub">Pirmiausia klientas mato automobilius ir kainas.</p>
+      </div>
+      <div class="count">Rasta: <span id="count">0</span></div>
+    </div>
+
+    <div class="cars" id="cars"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h3>Pasirinktas automobilis</h3>
+        <p class="sub">Pasirink modelį ir tada patikrink datas konkrečiam automobiliui.</p>
+      </div>
+    </div>
+
+    <div class="selection-box" id="selectionBox">
+      <div id="selectionContent">Pirma pasirink automobilį iš sąrašo viršuje.</div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-inner">
+      <div>© 2026 AutoNuoma</div>
+      <div>Tel / WhatsApp: +370 607 56738</div>
+    </div>
+  </footer>
+
+  <script>
+    const SUPABASE_URL = "https://ydwnfuhjdhwgvlptxtip.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlkd25mdWhqZGh3Z3ZwbHR4dGlwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4OTY2NTYsImV4cCI6MjA5MDQ3MjY1Nn0.zdpSPTUdzcMOh9ZlKlzF5UBr24pAIVa9XAcGMbtZ1G0";
+    const phone = "37060756738";
+
+    let supabaseClient;
+    let cars = [];
+    let reservations = [];
+    let selectedCarId = null;
+
+    function showLoadError(text) {
+      document.getElementById("loadError").innerHTML =
+        `<div class="error-box">${text}</div>`;
+    }
+
+    function clearLoadError() {
+      document.getElementById("loadError").innerHTML = "";
+    }
+
+    function overlaps(startA, endA, startB, endB) {
+      return new Date(startA) <= new Date(endB) && new Date(endA) >= new Date(startB);
+    }
+
+    function isCarAvailable(carId, from, to) {
+      if (!from || !to) return true;
+      const carReservations = reservations.filter((r) => r.car_id === carId);
+      return !carReservations.some((r) =>
+        overlaps(from, to, r.date_from, r.date_to)
+      );
+    }
+
+    function contact(carName, fromDate, toDate) {
+      const text = `Sveiki, domina ${carName}${fromDate && toDate ? ` nuo ${fromDate} iki ${toDate}` : ""}.`;
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank");
+    }
+
+    async function loadData() {
+      clearLoadError();
+
+      try {
+        if (!window.supabase || !window.supabase.createClient) {
+          showLoadError("Neužsikrovė Supabase biblioteka.");
+          return;
+        }
+
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const { data: carsData, error: carsError } = await supabaseClient
+          .from("cars")
+          .select("*")
+          .order("id", { ascending: true });
+
+        if (carsError) {
+          console.error("Cars klaida:", carsError);
+          showLoadError("Nepavyko užkrauti automobilių: " + carsError.message);
+          return;
+        }
+
+        const { data: reservationsData, error: reservationsError } = await supabaseClient
+          .from("reservations")
+          .select("*")
+          .order("date_from", { ascending: true });
+
+        if (reservationsError) {
+          console.error("Reservations klaida:", reservationsError);
+          showLoadError("Nepavyko užkrauti rezervacijų: " + reservationsError.message);
+          return;
+        }
+
+        cars = carsData || [];
+        reservations = reservationsData || [];
+        renderCars(cars);
+      } catch (error) {
+        console.error("Bendra klaida:", error);
+        showLoadError("Bendra klaida: " + error.message);
+      }
+    }
+
+    function renderCars(list) {
+      const container = document.getElementById("cars");
+      document.getElementById("count").textContent = list.length;
+      container.innerHTML = "";
+
+      if (!list.length) {
+        container.innerHTML = `
+          <div class="empty" style="grid-column:1/-1;">
+            Automobilių nerasta.
+          </div>
+        `;
+        return;
+      }
+
+      const from = document.getElementById("from").value;
+      const to = document.getElementById("to").value;
+      const showOnly = document.getElementById("onlyAvailable").checked;
+
+      list.forEach((car) => {
+        const available = isCarAvailable(car.id, from, to);
+        const badge =
+          showOnly && from && to
+            ? `<div class="badge ${available ? "badge-free" : "badge-busy"}">${available ? "Laisvas" : "Užimtas"}</div>`
+            : "";
+
+        const imagePath = `cars/${car.image || ""}`;
+
+        container.innerHTML += `
+          <div class="card">
+            <img src="${imagePath}" alt="${car.name}" onerror="this.src=''; this.style.background='#e5e7eb';">
+            <div class="card-content">
+              <div class="card-top">
+                <h4>${car.name}</h4>
+                ${badge}
+              </div>
+              <div class="price">Nuo <strong>${car.price}€</strong>/diena</div>
+              <div class="actions">
+                <button class="btn btn-primary" onclick="selectCar(${car.id})">Pasirinkti automobilį</button>
+                <button class="btn btn-green" onclick="contact('${car.name.replace(/'/g, "\\'")}', '', '')">Susisiekti</button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function applyFilters() {
+      const from = document.getElementById("from").value;
+      const to = document.getElementById("to").value;
+      const minPrice = document.getElementById("minPrice").value;
+      const maxPrice = document.getElementById("maxPrice").value;
+      const onlyAvailable = document.getElementById("onlyAvailable").checked;
+
+      let filtered = cars.filter((car) => {
+        if (minPrice && car.price < Number(minPrice)) return false;
+        if (maxPrice && car.price > Number(maxPrice)) return false;
+        if (onlyAvailable && from && to) return isCarAvailable(car.id, from, to);
+        return true;
+      });
+
+      renderCars(filtered);
+      document.getElementById("carsSection").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function selectCar(id) {
+      selectedCarId = id;
+      const car = cars.find((c) => c.id === id);
+
+      document.getElementById("selectionContent").innerHTML = `
+        <div style="font-size:14px;color:#6b7280;margin-bottom:8px;">Pasirinktas automobilis</div>
+        <div style="font-size:30px;font-weight:800;margin-bottom:6px;">${car.name}</div>
+        <div style="font-size:17px;color:#4b5563;margin-bottom:18px;">Kaina nuo ${car.price}€/diena</div>
+
+        <div class="selection-grid">
+          <div>
+            <label for="selectedFrom">Nuo</label>
+            <input type="date" id="selectedFrom">
+          </div>
+          <div>
+            <label for="selectedTo">Iki</label>
+            <input type="date" id="selectedTo">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" style="margin-top:18px;" onclick="checkSelectedCar()">Patikrinti laikotarpį</button>
+        <div id="selectedResult"></div>
+      `;
+
+      document.getElementById("selectionBox").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function checkSelectedCar() {
+      const car = cars.find((c) => c.id === selectedCarId);
+      const from = document.getElementById("selectedFrom").value;
+      const to = document.getElementById("selectedTo").value;
+      const result = document.getElementById("selectedResult");
+
+      if (!from || !to) {
+        result.innerHTML = `<div class="result-bad">Pasirink abi datas.</div>`;
+        return;
+      }
+
+      if (new Date(from) > new Date(to)) {
+        result.innerHTML = `<div class="result-bad">Pabaigos data negali būti ankstesnė už pradžios datą.</div>`;
+        return;
+      }
+
+      if (isCarAvailable(car.id, from, to)) {
+        result.innerHTML = `
+          <div class="result-ok">
+            ${car.name} yra laisvas laikotarpiui nuo ${from} iki ${to}.<br><br>
+            <button class="btn btn-green" onclick="contact('${car.name.replace(/'/g, "\\'")}', '${from}', '${to}')">Susisiekti</button>
+          </div>
+        `;
+      } else {
+        result.innerHTML = `
+          <div class="result-bad">
+            ${car.name} šiam laikotarpiui yra užimtas. Pasirink kitas datas.
+          </div>
+        `;
+      }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>

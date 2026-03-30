@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoNuoma Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f3f6fb;
+      color: #1f2937;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo {
+      font-size: 30px;
+      font-weight: 800;
+    }
+    .logo span { color: #2563eb; }
+    .section {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px 20px;
+    }
+    .box {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(15,23,42,.06);
+      padding: 24px;
+    }
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    h2, h3 {
+      margin-top: 0;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    input, select {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid #d1d5db;
+      font-size: 15px;
+    }
+    .btn {
+      border: none;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s;
+    }
+    .btn-primary {
+      background: #2563eb;
+      color: white;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-green {
+      background: #16a34a;
+      color: white;
+    }
+    .btn-green:hover { background: #15803d; }
+    .btn-light {
+      background: #f3f4f6;
+      color: #111827;
+    }
+    .btn-danger {
+      background: #dc2626;
+      color: white;
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hidden { display: none !important; }
+    .msg-ok, .msg-bad, .info-box {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 16px;
+      font-weight: 700;
+    }
+    .msg-ok {
+      background: #ecfdf5;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+    .msg-bad {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+    .info-box {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    .reservation-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .reservation-item {
+      background: #fafafa;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .reservation-item strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+    .calendar-dayname {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #6b7280;
+      padding-bottom: 6px;
+    }
+    .calendar-cell {
+      min-height: 86px;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 10px;
+      background: white;
+    }
+    .calendar-cell.muted {
+      background: #f9fafb;
+      color: #9ca3af;
+    }
+    .calendar-cell.busy {
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+    .calendar-cell.free {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+    .day-number {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .day-status {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 8px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .status-free {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .status-busy {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    @media (max-width: 900px) {
+      .two-col, .grid2 { grid-template-columns: 1fr; }
+      .calendar-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="logo">Auto<span>Nuoma</span> Admin</div>
+      <div class="actions">
+        <button class="btn btn-light hidden" id="logoutBtn" onclick="logout()">Atsijungti</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="box" id="loginBox">
+      <h2>Admin prisijungimas</h2>
+      <div class="grid2">
+        <div>
+          <label for="email">El. paštas</label>
+          <input type="email" id="email" placeholder="tavo@email.com" />
+        </div>
+        <div>
+          <label for="password">Slaptažodis</label>
+          <input type="password" id="password" placeholder="Slaptažodis" />
+        </div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:16px; width:100%;" onclick="login()">Prisijungti</button>
+      <div id="loginMessage"></div>
+    </div>
+  </section>
+
+  <section class="section hidden" id="adminSection">
+    <div class="two-col">
+      <div class="box">
+        <h3>Pridėti rezervaciją</h3>
+        <div class="grid2">
+          <div>
+            <label for="carSelect">Automobilis</label>
+            <select id="carSelect"></select>
+          </div>
+          <div>
+            <label for="customerName">Kliento vardas</label>
+            <input id="customerName" placeholder="Pvz. Jonas" />
+          </div>
+          <div>
+            <label for="dateFrom">Nuo</label>
+            <input type="date" id="dateFrom" />
+          </div>
+          <div>
+            <label for="dateTo">Iki</label>
+            <input type="date" id="dateTo" />
+          </div>
+        </div>
+        <div class="actions" style="margin-top:16px;">
+          <button class="btn btn-green" onclick="addReservation()">Išsaugoti rezervaciją</button>
+          <button class="btn btn-light" onclick="clearForm()">Išvalyti</button>
+        </div>
+        <div id="adminMessage"></div>
+      </div>
+
+      <div class="box">
+        <h3>Kalendorius</h3>
+        <div class="grid2" style="margin-bottom:16px;">
+          <div>
+            <label for="calendarCarSelect">Automobilis</label>
+            <select id="calendarCarSelect" onchange="renderCalendar()"></select>
+          </div>
+          <div>
+            <label for="calendarMonth">Mėnuo</label>
+            <input type="month" id="calendarMonth" onchange="renderCalendar()" />
+          </div>
+        </div>
+        <div id="calendar"></div>
+      </div>
+    </div>
+
+    <div class="box" style="margin-top:24px;">
+      <h3>Rezervacijos</h3>
+      <div class="reservation-list" id="reservationList"></div>
+    </div>
+  </section>
+
+  <script>
+    const SUPABASE_URL = "https://rnjcmkhhabteemjemgwd.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJuamNta2hoYWJ0ZWVtamVtZ3dkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NzIwNzgsImV4cCI6MjA5MDQ0ODA3OH0.v6EeaoB4v7wUJSPAT4iZ4x21qri-m7Zlk_4AthCDUR8";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let cars = [];
+    let reservations = [];
+
+    function overlaps(startA, endA, startB, endB) {
+      return new Date(startA) <= new Date(endB) && new Date(endA) >= new Date(startB);
+    }
+
+    function isCarAvailable(carId, from, to) {
+      const carReservations = reservations.filter(r => r.car_id === carId);
+      return !carReservations.some(r => overlaps(from, to, r.date_from, r.date_to));
+    }
+
+    async function login() {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+      if (error) {
+        document.getElementById("loginMessage").innerHTML = `<div class="msg-bad">${error.message}</div>`;
+        return;
+      }
+
+      document.getElementById("loginBox").classList.add("hidden");
+      document.getElementById("adminSection").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      await loadData();
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      location.reload();
+    }
+
+    async function checkSession() {
+      const { data } = await supabaseClient.auth.getSession();
+      if (data.session) {
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("adminSection").classList.remove("hidden");
+        document.getElementById("logoutBtn").classList.remove("hidden");
+        await loadData();
+      }
+    }
+
+    async function loadData() {
+      const { data: carsData } = await supabaseClient
+        .from("cars")
+        .select("*")
+        .order("id", { ascending: true });
+
+      const { data: reservationsData } = await supabaseClient
+        .from("reservations")
+        .select("*")
+        .order("date_from", { ascending: true });
+
+      cars = carsData || [];
+      reservations = reservationsData || [];
+
+      fillSelects();
+      renderReservationsList();
+      initCalendarMonth();
+      renderCalendar();
+    }
+
+    function fillSelects() {
+      const carSelect = document.getElementById("carSelect");
+      const calendarCarSelect = document.getElementById("calendarCarSelect");
+      carSelect.innerHTML = "";
+      calendarCarSelect.innerHTML = "";
+
+      cars.forEach(car => {
+        carSelect.innerHTML += `<option value="${car.id}">${car.name}</option>`;
+        calendarCarSelect.innerHTML += `<option value="${car.id}">${car.name}</option>`;
+      });
+    }
+
+    function clearForm() {
+      document.getElementById("customerName").value = "";
+      document.getElementById("dateFrom").value = "";
+      document.getElementById("dateTo").value = "";
+      document.getElementById("adminMessage").innerHTML = "";
+    }
+
+    async function addReservation() {
+      const carId = Number(document.getElementById("carSelect").value);
+      const customerName = document.getElementById("customerName").value.trim() || "Klientas";
+      const dateFrom = document.getElementById("dateFrom").value;
+      const dateTo = document.getElementById("dateTo").value;
+      const message = document.getElementById("adminMessage");
+      const car = cars.find(c => c.id === carId);
+
+      if (!dateFrom || !dateTo) {
+        message.innerHTML = `<div class="msg-bad">Pasirink datas.</div>`;
+        return;
+      }
+
+      if (new Date(dateFrom) > new Date(dateTo)) {
+        message.innerHTML = `<div class="msg-bad">Pabaigos data negali būti ankstesnė už pradžios datą.</div>`;
+        return;
+      }
+
+      if (!isCarAvailable(carId, dateFrom, dateTo)) {
+        message.innerHTML = `<div class="msg-bad">${car.name} tomis datomis jau užimtas.</div>`;
+        return;
+      }
+
+      const { error } = await supabaseClient.from("reservations").insert({
+        car_id: carId,
+        customer_name: customerName,
+        date_from: dateFrom,
+        date_to: dateTo
+      });
+
+      if (error) {
+        message.innerHTML = `<div class="msg-bad">${error.message}</div>`;
+        return;
+      }
+
+      message.innerHTML = `<div class="msg-ok">Rezervacija išsaugota.</div>`;
+      clearForm();
+      await loadData();
+    }
+
+    async function deleteReservation(id) {
+      if (!confirm("Ištrinti rezervaciją?")) return;
+
+      const { error } = await supabaseClient
+        .from("reservations")
+        .delete()
+        .eq("id", id);
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      await loadData();
+    }
+
+    function renderReservationsList() {
+      const list = document.getElementById("reservationList");
+      list.innerHTML = "";
+
+      if (!reservations.length) {
+        list.innerHTML = `<div class="info-box">Kol kas rezervacijų nėra.</div>`;
+        return;
+      }
+
+      reservations.forEach(r => {
+        const car = cars.find(c => c.id === r.car_id);
+
+        list.innerHTML += `
+          <div class="reservation-item">
+            <div>
+              <strong>${car ? car.name : "Auto"}</strong>
+              <div>${r.customer_name || "Klientas"}</div>
+              <div style="font-size:13px;color:#6b7280;">${r.date_from} - ${r.date_to}</div>
+            </div>
+            <button class="btn btn-danger" onclick="deleteReservation(${r.id})">Ištrinti</button>
+          </div>
+        `;
+      });
+    }
+
+    function initCalendarMonth() {
+      const monthInput = document.getElementById("calendarMonth");
+      if (!monthInput.value) {
+        const now = new Date();
+        monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      }
+    }
+
+    function dayIsBusy(carId, y, m, d) {
+      const current = new Date(y, m, d);
+      const carReservations = reservations.filter(r => r.car_id === carId);
+
+      return carReservations.some(r => {
+        const from = new Date(r.date_from);
+        const to = new Date(r.date_to);
+        return current >= new Date(from.getFullYear(), from.getMonth(), from.getDate()) &&
+               current <= new Date(to.getFullYear(), to.getMonth(), to.getDate());
+      });
+    }
+
+    function renderCalendar() {
+      const carId = Number(document.getElementById("calendarCarSelect").value);
+      const monthValue = document.getElementById("calendarMonth").value;
+      if (!carId || !monthValue) return;
+
+      const [year, month] = monthValue.split("-").map(Number);
+      const firstDay = new Date(year, month - 1, 1);
+      const lastDay = new Date(year, month, 0);
+      const weekdays = ["Pr", "An", "Tr", "Kt", "Pn", "Št", "Sk"];
+
+      let html = `<div class="calendar-grid">`;
+      weekdays.forEach(day => {
+        html += `<div class="calendar-dayname">${day}</div>`;
+      });
+
+      let offset = firstDay.getDay();
+      offset = offset === 0 ? 6 : offset - 1;
+
+      for (let i = 0; i < offset; i++) {
+        html += `<div class="calendar-cell muted"></div>`;
+      }
+
+      for (let day = 1; day <= lastDay.getDate(); day++) {
+        const busy = dayIsBusy(carId, year, month - 1, day);
+        html += `
+          <div class="calendar-cell ${busy ? "busy" : "free"}">
+            <div class="day-number">${day}</div>
+            <div class="day-status ${busy ? "status-busy" : "status-free"}">
+              ${busy ? "Užimta" : "Laisva"}
+            </div>
+          </div>
+        `;
+      }
+
+      html += `</div>`;
+      document.getElementById("calendar").innerHTML = html;
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>
